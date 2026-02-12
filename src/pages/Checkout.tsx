@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { Loader2, CheckCircle, XCircle } from "lucide-react";
 
 type PaymentStatus = "idle" | "submitting" | "pending" | "completed" | "failed";
+type PaymentMethod = "mpesa" | "paystack";
+
+declare global {
+  interface Window {
+    PaystackPop: {
+      setup(config: {
+        key: string;
+        email: string;
+        amount: number;
+        ref: string;
+        onClose(): void;
+        onSuccess(response: { reference: string }): void;
+      }): { openIframe(): void };
+    };
+  }
+}
 
 const Checkout = () => {
   const { items, totalAmount, clearCart } = useCart();
@@ -18,6 +34,7 @@ const Checkout = () => {
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "" });
   const [status, setStatus] = useState<PaymentStatus>("idle");
   const [paymentId, setPaymentId] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("mpesa");
 
   if (!items.length) {
     navigate("/cart");
@@ -56,31 +73,93 @@ const Checkout = () => {
       const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
       if (itemsError) throw itemsError;
 
-      // Initiate M-Pesa STK Push
-      const ref = `ORD-${order.id.slice(0, 8).toUpperCase()}`;
-      const { data: stkData, error: stkError } = await supabase.functions.invoke("mpesa-stk-push", {
-        body: {
-          phone: form.phone,
-          amount: totalAmount,
-          reference: ref,
-          paymentType: "order",
-          orderId: order.id,
-        },
-      });
+      if (paymentMethod === "mpesa") {
+        // M-Pesa STK Push
+        const ref = `ORD-${order.id.slice(0, 8).toUpperCase()}`;
+        const { data: stkData, error: stkError } = await supabase.functions.invoke("mpesa-stk-push", {
+          body: {
+            phone: form.phone,
+            amount: totalAmount,
+            reference: ref,
+            paymentType: "order",
+            orderId: order.id,
+          },
+        });
 
-      if (stkError) throw stkError;
-      if (stkData?.error) throw new Error(stkData.error);
+        if (stkError) throw stkError;
+        if (stkData?.error) throw new Error(stkData.error);
 
-      setPaymentId(stkData.paymentId);
-      setStatus("pending");
-      toast({ title: "STK Push sent! Check your phone to complete payment." });
+        setPaymentId(stkData.paymentId);
+        setStatus("pending");
+        toast({ title: "STK Push sent! Check your phone to complete payment." });
+        pollPayment(stkData.paymentId);
+      } else {
+        // Paystack Popup
+        const ref = `ORD-${order.id.slice(0, 8).toUpperCase()}`;
+        const { data: paystackData, error: paystackError } = await supabase.functions.invoke("paystack-initialize", {
+          body: {
+            email: form.email || form.phone,
+            amount: totalAmount,
+            reference: ref,
+            orderId: order.id,
+          },
+        });
 
-      // Poll for payment status
-      pollPayment(stkData.paymentId);
+        if (paystackError) throw paystackError;
+        if (paystackData?.error) throw new Error(paystackData.error);
+
+        setPaymentId(paystackData.paymentId);
+        setStatus("pending");
+
+        // Load Paystack script and open popup
+        const script = document.createElement("script");
+        script.src = "https://js.paystack.co/v1/inline.js";
+        script.onload = () => {
+          if (window.PaystackPop) {
+            const handler = window.PaystackPop.setup({
+              key: "pk_live_1bb3e67097b2f127a485fcfcc71f173886228de4",
+              email: form.email || form.phone,
+              amount: totalAmount * 100,
+              ref: paystackData.reference,
+              onClose: () => {
+                setStatus("idle");
+                toast({ title: "Payment cancelled", variant: "destructive" });
+              },
+              onSuccess: (response) => {
+                toast({ title: "Payment successful! Verifying..." });
+                verifyPaystackPayment(response.reference);
+              },
+            });
+            handler.openIframe();
+          }
+        };
+        document.body.appendChild(script);
+      }
     } catch (err: any) {
       console.error("Checkout error:", err);
       setStatus("failed");
       toast({ title: err.message || "Checkout failed", variant: "destructive" });
+    }
+  };
+
+  const verifyPaystackPayment = async (reference: string) => {
+    try {
+      const { data } = await supabase.functions.invoke("paystack-verify", {
+        body: { reference },
+      });
+
+      if (data?.status === "completed") {
+        setStatus("completed");
+        clearCart();
+        toast({ title: "Payment verified! 🎉" });
+      } else {
+        setStatus("failed");
+        toast({ title: "Payment could not be verified", variant: "destructive" });
+      }
+    } catch (err) {
+      console.error("Verification error:", err);
+      setStatus("idle");
+      toast({ title: "Verification failed, please try again", variant: "destructive" });
     }
   };
 
@@ -154,11 +233,36 @@ const Checkout = () => {
               <Label htmlFor="email">Email (optional)</Label>
               <Input id="email" type="email" placeholder="yourgmail.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="address">Delivery Address (optional)</Label>
-              <Textarea id="address" placeholder="Your delivery address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-            </div>
-          </div>
+             <div className="space-y-2">
+               <Label htmlFor="address">Delivery Address (optional)</Label>
+               <Textarea id="address" placeholder="Your delivery address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+             </div>
+             <div className="space-y-3">
+               <Label>Payment Method</Label>
+               <div className="flex gap-3">
+                 <button
+                   onClick={() => setPaymentMethod("mpesa")}
+                   className={`flex-1 px-4 py-2 rounded-lg border-2 font-medium transition ${
+                     paymentMethod === "mpesa"
+                       ? "border-primary bg-primary/10 text-primary"
+                       : "border-border text-muted-foreground hover:border-primary"
+                   }`}
+                 >
+                   M-Pesa
+                 </button>
+                 <button
+                   onClick={() => setPaymentMethod("paystack")}
+                   className={`flex-1 px-4 py-2 rounded-lg border-2 font-medium transition ${
+                     paymentMethod === "paystack"
+                       ? "border-primary bg-primary/10 text-primary"
+                       : "border-border text-muted-foreground hover:border-primary"
+                   }`}
+                 >
+                   Paystack
+                 </button>
+               </div>
+             </div>
+           </div>
         </div>
 
         <div className="space-y-6">
@@ -179,9 +283,9 @@ const Checkout = () => {
             <Button className="w-full" size="lg" onClick={handleCheckout} disabled={status !== "idle"}>
               {status === "submitting" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {status === "pending" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {status === "pending" ? "Waiting for M-Pesa..." : status === "submitting" ? "Processing..." : `Pay KES ${totalAmount.toLocaleString()} via M-Pesa`}
+              {status === "pending" ? (paymentMethod === "mpesa" ? "Waiting for M-Pesa..." : "Processing payment...") : status === "submitting" ? "Processing..." : `Pay KES ${totalAmount.toLocaleString()} via ${paymentMethod === "mpesa" ? "M-Pesa" : "Paystack"}`}
             </Button>
-            {status === "pending" && (
+            {status === "pending" && paymentMethod === "mpesa" && (
               <p className="text-center text-sm text-muted-foreground">Check your phone for the M-Pesa prompt and enter your PIN to complete payment.</p>
             )}
           </div>
