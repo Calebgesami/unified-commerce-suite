@@ -144,7 +144,7 @@ const Checkout = () => {
             <h2 className="font-display text-xl font-bold">Your Details</h2>
             <div className="space-y-2">
               <Label htmlFor="name">Full Name *</Label>
-              <Input id="name" placeholder="John Doe" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <Input id="name" placeholder="Caleb Teka" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Phone Number (M-Pesa) *</Label>
@@ -152,7 +152,7 @@ const Checkout = () => {
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email (optional)</Label>
-              <Input id="email" type="email" placeholder="john@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <Input id="email" type="email" placeholder="yourgmail.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="address">Delivery Address (optional)</Label>
