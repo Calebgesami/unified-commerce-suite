@@ -51,7 +51,7 @@ const About = () => {
               More Than Just Fashion
             </motion.h1>
             <motion.p custom={2} variants={fadeUp} className="mt-6 text-lg text-primary-foreground/70 leading-relaxed">
-              MAVAZI is a premium lifestyle brand born in Nairobi. We blend African creativity
+              ANTAGONIST is a premium lifestyle brand born in Nairobi. We blend African creativity
               with global sensibilities to create clothing, events, and cultural experiences
               that inspire and empower.
             </motion.p>
