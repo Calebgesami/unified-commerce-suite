@@ -193,9 +193,9 @@ const Auth = () => {
           <Button
             variant="outline"
             className="w-full gap-2"
+             // replace any call that passes redirectTo or uses your /~oauth/initiate
             onClick={async () => {
-              const { error } = await lovable.auth.signInWithOAuth("google", {
-                redirect_uri: window.location.origin,
+              const { error } =await supabase.auth.signInWithOAuth({ provider: 'google' });
               });
               if (error) {
                 toast({ title: "Google Sign-In Failed", description: String(error), variant: "destructive" });
