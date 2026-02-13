@@ -195,8 +195,12 @@ const Auth = () => {
             className="w-full gap-2"
              // replace any call that passes redirectTo or uses your /~oauth/initiate
             onClick={async () => {
-              const { error } =await supabase.auth.signInWithOAuth({ provider: 'google' });
-              });
+             const { error } = await supabase.auth.signInWithOAuth({
+  provider: 'google',
+  options: {
+    redirectTo: `${getURL()}auth/callback`
+  }
+});
               if (error) {
                 toast({ title: "Google Sign-In Failed", description: String(error), variant: "destructive" });
               }
