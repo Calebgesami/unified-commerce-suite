@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
@@ -19,64 +20,31 @@ const AdminLogin = () => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        toast({
-          title: "Login Failed",
-          description: error.message,
-          variant: "destructive",
-        });
+        toast({ title: "Login Failed", description: error.message, variant: "destructive" });
         return;
       }
-
       if (data.user) {
         const { data: roles, error: rolesError } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", data.user.id);
-
+          .from("user_roles").select("role").eq("user_id", data.user.id);
         if (rolesError || !roles || roles.length === 0) {
           await supabase.auth.signOut();
-          toast({
-            title: "Access Denied",
-            description: "You do not have admin privileges. Ask an existing admin to grant you access.",
-            variant: "destructive",
-          });
+          toast({ title: "Access Denied", description: "You do not have admin privileges.", variant: "destructive" });
           return;
         }
-
-        const hasAccess = roles.some(
-          (r) => r.role === "admin" || r.role === "editor"
-        );
-
+        const hasAccess = roles.some((r) => r.role === "admin" || r.role === "editor");
         if (!hasAccess) {
           await supabase.auth.signOut();
-          toast({
-            title: "Access Denied",
-            description: "You do not have admin privileges.",
-            variant: "destructive",
-          });
+          toast({ title: "Access Denied", description: "You do not have admin privileges.", variant: "destructive" });
           return;
         }
-
-        toast({
-          title: "Welcome back!",
-          description: "You've been logged in successfully.",
-        });
+        toast({ title: "Welcome back!", description: "You've been logged in successfully." });
         navigate("/admin/dashboard");
       }
     } catch {
-      toast({
-        title: "Error",
-        description: "An unexpected error occurred. Please try again.",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "An unexpected error occurred.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -85,47 +53,25 @@ const AdminLogin = () => {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
       if (password.length < 6) {
-        toast({
-          title: "Weak Password",
-          description: "Password must be at least 6 characters.",
-          variant: "destructive",
-        });
+        toast({ title: "Weak Password", description: "Password must be at least 6 characters.", variant: "destructive" });
         return;
       }
-
       const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/admin`,
-        },
+        email, password,
+        options: { emailRedirectTo: `${window.location.origin}/admin` },
       });
-
       if (error) {
-        toast({
-          title: "Sign Up Failed",
-          description: error.message,
-          variant: "destructive",
-        });
+        toast({ title: "Sign Up Failed", description: error.message, variant: "destructive" });
         return;
       }
-
       if (data.user) {
-        toast({
-          title: "Account Created!",
-          description: "Your account has been created. An admin needs to grant you a role before you can access the dashboard.",
-        });
+        toast({ title: "Account Created!", description: "An admin needs to grant you a role before you can access the dashboard." });
         setIsSignUp(false);
       }
     } catch {
-      toast({
-        title: "Error",
-        description: "An unexpected error occurred. Please try again.",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "An unexpected error occurred.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -144,7 +90,7 @@ const AdminLogin = () => {
           <CardDescription>
             {isSignUp
               ? "Sign up for an admin account. You'll need an existing admin to grant you access."
-              : "Sign in to access the admin dashboard. Only authorized team members can log in."}
+              : "Sign in to access the admin dashboard."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -152,60 +98,36 @@ const AdminLogin = () => {
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
-                id="email"
-                type="email"
-                placeholder="admin@mavazi.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
+                id="email" type="email" placeholder="admin@mavazi.com"
+                value={email} onChange={(e) => setEmail(e.target.value)}
+                required autoComplete="email"
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
+              <PasswordInput
+                id="password" placeholder="••••••••"
+                value={password} onChange={(e) => setPassword(e.target.value)}
+                required minLength={6}
                 autoComplete={isSignUp ? "new-password" : "current-password"}
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading
-                ? isSignUp
-                  ? "Creating account..."
-                  : "Signing in..."
-                : isSignUp
-                ? "Create Account"
-                : "Sign In"}
+                ? isSignUp ? "Creating account..." : "Signing in..."
+                : isSignUp ? "Create Account" : "Sign In"}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm text-muted-foreground">
             {isSignUp ? (
               <>
                 Already have an account?{" "}
-                <button
-                  type="button"
-                  className="font-medium text-primary hover:underline"
-                  onClick={() => setIsSignUp(false)}
-                >
-                  Sign in
-                </button>
+                <button type="button" className="font-medium text-primary hover:underline" onClick={() => setIsSignUp(false)}>Sign in</button>
               </>
             ) : (
               <>
                 Need an account?{" "}
-                <button
-                  type="button"
-                  className="font-medium text-primary hover:underline"
-                  onClick={() => setIsSignUp(true)}
-                >
-                  Sign up
-                </button>
+                <button type="button" className="font-medium text-primary hover:underline" onClick={() => setIsSignUp(true)}>Sign up</button>
               </>
             )}
           </div>

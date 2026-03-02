@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import {
   Card,
   CardContent,
@@ -14,7 +15,6 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { User } from "lucide-react";
-// ✅ REMOVE this import: import { lovable } from "@/integrations/lovable/index";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
@@ -22,18 +22,15 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
 
-  // Get the correct redirect URL (works in dev and production)
-  const getRedirectUrl = () => {
-    // For Vite projects, use window.location.origin
-    // This works on localhost:5173 and your Vercel domain
-    return window.location.origin;
-  };
+  const getRedirectUrl = () => window.location.origin;
 
-  // Redirect if already signed in
   useEffect(() => {
     if (!authLoading && user) {
       navigate("/", { replace: true });
@@ -43,33 +40,16 @@ const Auth = () => {
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        toast({
-          title: "Sign In Failed",
-          description: error.message,
-          variant: "destructive",
-        });
+        toast({ title: "Sign In Failed", description: error.message, variant: "destructive" });
         return;
       }
-
-      toast({
-        title: "Welcome back!",
-        description: "You've been signed in successfully.",
-      });
+      toast({ title: "Welcome back!", description: "You've been signed in successfully." });
       navigate("/");
     } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: error instanceof Error ? error.message : "An unexpected error occurred", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -78,56 +58,30 @@ const Auth = () => {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
       if (password.length < 6) {
-        toast({
-          title: "Weak Password",
-          description: "Password must be at least 6 characters.",
-          variant: "destructive",
-        });
+        toast({ title: "Weak Password", description: "Password must be at least 6 characters.", variant: "destructive" });
         return;
       }
-
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: {
-          emailRedirectTo: `${getRedirectUrl()}/`,
-        },
+        options: { emailRedirectTo: `${getRedirectUrl()}/` },
       });
-
       if (error) {
-        toast({
-          title: "Sign Up Failed",
-          description: error.message,
-          variant: "destructive",
-        });
+        toast({ title: "Sign Up Failed", description: error.message, variant: "destructive" });
         return;
       }
-
       if (data.user && !data.session) {
-        toast({
-          title: "Check your email",
-          description:
-            "We've sent you a confirmation link. Please verify your email to sign in.",
-        });
-        // Clear form
+        toast({ title: "Check your email", description: "We've sent you a confirmation link. Please verify your email to sign in." });
         setEmail("");
         setPassword("");
       } else if (data.session) {
-        toast({
-          title: "Account created!",
-          description: "You've been signed in successfully.",
-        });
+        toast({ title: "Account created!", description: "You've been signed in successfully." });
         navigate("/");
       }
     } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: error instanceof Error ? error.message : "An unexpected error occurred", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -136,36 +90,45 @@ const Auth = () => {
   const handleGoogleSignIn = async () => {
     try {
       setGoogleLoading(true);
-      
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: `${getRedirectUrl()}/`,
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          }
-        }
+          queryParams: { access_type: 'offline', prompt: 'consent' },
+        },
       });
-
       if (error) {
-        toast({
-          title: "Google Sign-In Failed",
-          description: error.message,
-          variant: "destructive",
-        });
+        toast({ title: "Google Sign-In Failed", description: error.message, variant: "destructive" });
       }
-      
-      // No need to navigate - OAuth redirect happens automatically
-      
     } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to sign in with Google",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: error instanceof Error ? error.message : "Failed to sign in with Google", variant: "destructive" });
     } finally {
       setGoogleLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotEmail) {
+      toast({ title: "Please enter your email", variant: "destructive" });
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
+        redirectTo: `${getRedirectUrl()}/reset-password`,
+      });
+      if (error) {
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+        return;
+      }
+      toast({ title: "Check your email", description: "We've sent you a password reset link." });
+      setShowForgot(false);
+      setForgotEmail("");
+    } catch {
+      toast({ title: "Error", description: "Failed to send reset email", variant: "destructive" });
+    } finally {
+      setForgotLoading(false);
     }
   };
 
@@ -173,6 +136,44 @@ const Auth = () => {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
+
+  // Forgot password view
+  if (showForgot) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center px-4 py-12">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <CardTitle className="font-display text-2xl">Reset Password</CardTitle>
+            <CardDescription>Enter your email and we'll send you a reset link.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="forgot-email">Email</Label>
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={forgotLoading}>
+                {forgotLoading ? "Sending..." : "Send Reset Link"}
+              </Button>
+            </form>
+            <div className="mt-4 text-center">
+              <button type="button" className="text-sm font-medium text-primary hover:underline" onClick={() => setShowForgot(false)}>
+                Back to Sign In
+              </button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -194,10 +195,7 @@ const Auth = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            onSubmit={isSignUp ? handleSignUp : handleSignIn}
-            className="space-y-4"
-          >
+          <form onSubmit={isSignUp ? handleSignUp : handleSignIn} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -212,10 +210,20 @@ const Auth = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                {!isSignUp && (
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-primary hover:underline"
+                    onClick={() => setShowForgot(true)}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <PasswordInput
                 id="password"
-                type="password"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -225,18 +233,10 @@ const Auth = () => {
                 disabled={loading || googleLoading}
               />
             </div>
-            <Button 
-              type="submit" 
-              className="w-full" 
-              disabled={loading || googleLoading}
-            >
+            <Button type="submit" className="w-full" disabled={loading || googleLoading}>
               {loading
-                ? isSignUp
-                  ? "Creating account..."
-                  : "Signing in..."
-                : isSignUp
-                ? "Create Account"
-                : "Sign In"}
+                ? isSignUp ? "Creating account..." : "Signing in..."
+                : isSignUp ? "Create Account" : "Sign In"}
             </Button>
           </form>
 
@@ -245,9 +245,7 @@ const Auth = () => {
               <span className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">
-                Or continue with
-              </span>
+              <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
             </div>
           </div>
 
@@ -262,22 +260,10 @@ const Auth = () => {
             ) : (
               <>
                 <svg className="h-4 w-4" viewBox="0 0 24 24">
-                  <path
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    fill="#4285F4"
-                  />
-                  <path
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    fill="#34A853"
-                  />
-                  <path
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                    fill="#FBBC05"
-                  />
-                  <path
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                    fill="#EA4335"
-                  />
+                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
                 </svg>
                 Sign in with Google
               </>
@@ -288,24 +274,14 @@ const Auth = () => {
             {isSignUp ? (
               <>
                 Already have an account?{" "}
-                <button
-                  type="button"
-                  className="font-medium text-primary hover:underline"
-                  onClick={() => setIsSignUp(false)}
-                  disabled={loading || googleLoading}
-                >
+                <button type="button" className="font-medium text-primary hover:underline" onClick={() => setIsSignUp(false)} disabled={loading || googleLoading}>
                   Sign in
                 </button>
               </>
             ) : (
               <>
                 Don't have an account?{" "}
-                <button
-                  type="button"
-                  className="font-medium text-primary hover:underline"
-                  onClick={() => setIsSignUp(true)}
-                  disabled={loading || googleLoading}
-                >
+                <button type="button" className="font-medium text-primary hover:underline" onClick={() => setIsSignUp(true)} disabled={loading || googleLoading}>
                   Sign up
                 </button>
               </>

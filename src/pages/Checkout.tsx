@@ -36,8 +36,13 @@ const Checkout = () => {
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("mpesa");
 
+  useEffect(() => {
+    if (!items.length) {
+      navigate("/cart");
+    }
+  }, [items.length, navigate]);
+
   if (!items.length) {
-    navigate("/cart");
     return null;
   }
 
