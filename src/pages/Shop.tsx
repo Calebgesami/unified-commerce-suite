@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { ShoppingBag } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +19,7 @@ const Shop = () => {
   const [category, setCategory] = useState("All");
   const { addItem } = useCart();
   const { toast } = useToast();
+  usePageTitle("Shop");
 
   const { data: products, isLoading } = useQuery({
     queryKey: ["public-products"],

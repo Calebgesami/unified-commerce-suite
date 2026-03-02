@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Tables } from "@/integrations/supabase/types";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 type Album = Tables<"gallery_albums">;
 type GalleryItem = Tables<"gallery_items">;
@@ -12,6 +13,7 @@ type GalleryItem = Tables<"gallery_items">;
 const Gallery = () => {
   const [selectedAlbum, setSelectedAlbum] = useState<string>("all");
   const [lightbox, setLightbox] = useState<GalleryItem | null>(null);
+  usePageTitle("Gallery");
 
   const { data: albums } = useQuery({
     queryKey: ["public-albums"],

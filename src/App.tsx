@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { AdminGuard } from "@/components/admin/AdminGuard";
 import { CartProvider } from "@/contexts/CartContext";
+import { ScrollToTop } from "@/components/ScrollToTop";
+import { BackToTop } from "@/components/BackToTop";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Shop from "./pages/Shop";
@@ -33,6 +35,8 @@ const App = () => (
         <CartProvider>
           <Toaster />
           <Sonner />
+          <ScrollToTop />
+          <BackToTop />
           <Routes>
             <Route element={<PublicLayout />}>
               <Route path="/" element={<Index />} />
