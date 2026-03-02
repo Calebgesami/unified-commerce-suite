@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useState } from "react";
 import type { Tables } from "@/integrations/supabase/types";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 type Event = Tables<"events">;
 type TicketType = Tables<"ticket_types">;
@@ -20,6 +21,7 @@ type PurchaseStatus = "idle" | "form" | "submitting" | "pending" | "completed" |
 
 const Tickets = () => {
   const { toast } = useToast();
+  usePageTitle("Events & Tickets");
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedTicketType, setSelectedTicketType] = useState<string>("");
   const [quantity, setQuantity] = useState(1);

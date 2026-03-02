@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Heart, Users, Globe, Sparkles } from "lucide-react";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -34,6 +35,7 @@ const values = [
 ];
 
 const About = () => {
+  usePageTitle("About Us");
   return (
     <div>
       {/* Hero */}
