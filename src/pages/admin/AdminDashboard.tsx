@@ -1,4 +1,5 @@
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import { DashboardSkeleton } from "@/components/skeletons/DashboardSkeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShoppingBag, ClipboardList, Calendar, DollarSign, TrendingUp, Users, Ticket } from "lucide-react";
 import { useEffect, useState } from "react";

@@ -149,7 +149,11 @@ const Tickets = () => {
       <section className="py-12">
         <div className="container">
           {isLoading ? (
-            <p className="text-center text-muted-foreground">Loading events...</p>
+            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <EventCardSkeleton key={i} index={i} />
+              ))}
+            </div>
           ) : !events?.length ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <div className="mb-4 rounded-full bg-muted p-4"><Ticket className="h-8 w-8 text-muted-foreground" /></div>
