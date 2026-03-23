@@ -62,7 +62,11 @@ const Shop = () => {
           </div>
 
           {isLoading ? (
-            <p className="text-center text-muted-foreground">Loading products...</p>
+            <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <ProductCardSkeleton key={i} index={i} />
+              ))}
+            </div>
           ) : !filtered?.length ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <div className="mb-4 rounded-full bg-muted p-4"><ShoppingBag className="h-8 w-8 text-muted-foreground" /></div>
