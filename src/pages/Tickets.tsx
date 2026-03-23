@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Ticket, MapPin, CalendarDays, Loader2, CheckCircle, XCircle } from "lucide-react";
+import { EventCardSkeleton } from "@/components/skeletons/EventCardSkeleton";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
