@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { ShoppingBag } from "lucide-react";
+import { ProductCardSkeleton } from "@/components/skeletons/ProductCardSkeleton";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
