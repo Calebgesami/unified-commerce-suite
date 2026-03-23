@@ -117,6 +117,20 @@ const AdminDashboard = () => {
     revenue: { label: "Revenue", color: "hsl(35, 60%, 50%)" },
   };
 
+  if (loading) {
+    return (
+      <AdminLayout>
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-3xl font-bold">Dashboard</h1>
+            <p className="text-muted-foreground">Welcome to the ANTAGONIST admin panel.</p>
+          </div>
+          <DashboardSkeleton />
+        </div>
+      </AdminLayout>
+    );
+  }
+
   return (
     <AdminLayout>
       <div className="space-y-6">
