@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Image as ImageIcon } from "lucide-react";
+import { GalleryItemSkeleton } from "@/components/skeletons/GalleryItemSkeleton";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
@@ -64,7 +65,11 @@ const Gallery = () => {
           )}
 
           {isLoading ? (
-            <p className="text-center text-muted-foreground">Loading gallery...</p>
+            <div className="columns-2 gap-4 sm:columns-3 md:columns-4">
+              {Array.from({ length: 12 }).map((_, i) => (
+                <GalleryItemSkeleton key={i} index={i} />
+              ))}
+            </div>
           ) : !items?.length ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <div className="mb-4 rounded-full bg-muted p-4"><ImageIcon className="h-8 w-8 text-muted-foreground" /></div>
