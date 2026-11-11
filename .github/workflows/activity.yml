@@ -1,0 +1,46 @@
+name: Daily Green
+
+on:
+  schedule:
+    - cron: '0 12 * * *'   # Runs daily at 12:00 UTC
+  workflow_dispatch:        # Allows manual trigger from the Actions tab
+
+permissions:
+  contents: write           # Required to push commits back to the repo
+
+concurrency:
+  group: daily-green
+  cancel-in-progress: false  # Serialize runs; don't cancel in-flight
+
+jobs:
+  daily-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Make a commit
+        run: |
+          set -euo pipefail
+
+          # Overwrite the file each run so it stays one line,
+          # but the timestamp still changes -> a real diff -> a real commit
+          echo "Last update: $(date -u +'%Y-%m-%d %H:%M:%S UTC')" > activity.log
+
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+
+          git add activity.log
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore: daily activity $(date -u +'%Y-%m-%d')"
+
+          # Handle any upstream changes that landed between checkout and push
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
