@@ -18,8 +18,8 @@ jobs:
       - name: Make a commit
         run: |
           # 1. Configure Git with YOUR details so it counts as your contribution
-          git config --local user.email "calebgesami@gmail.com"
-          git config --local user.name "Elmencho"
+          git config --local user.email "YOUR_GITHUB_EMAIL@example.com"
+          git config --local user.name "YOUR_GITHUB_USERNAME"
 
           # 2. Create or update the log file (this ensures there's always a change to commit)
           echo "Last daily commit run: $(date)" >> activity.log
