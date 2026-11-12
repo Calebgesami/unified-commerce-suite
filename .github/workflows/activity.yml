@@ -2,8 +2,12 @@ name: Daily Green
 
 on:
   schedule:
-    - cron: '0 0 * * *' # Runs every day at midnight UTC
-  workflow_dispatch: # Allows you to manually trigger it for testing
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+# This is the magic block that fixes the 403 error
+permissions:
+  contents: write
 
 jobs:
   daily-commit:
@@ -12,23 +16,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          # Fetch full history so Git can properly commit and push
           fetch-depth: 0
 
       - name: Make a commit
         run: |
-          # 1. Configure Git with YOUR details so it counts as your contribution
-          git config --local user.email "calebgesami@gmail.com"
-          git config --local user.name "Elmencho"
-
-          # 2. Create or update the log file (this ensures there's always a change to commit)
+          git config --local user.email "YOUR_GITHUB_EMAIL@example.com" # Make sure this is YOUR email
+          git config --local user.name "YOUR_GITHUB_USERNAME"           # Make sure this is YOUR username
+          
           echo "Last daily commit run: $(date)" >> activity.log
-
-          # 3. Force add the file (-f) to bypass the .gitignore restriction
           git add -f activity.log
-
-          # 4. Commit the changes
           git commit -m "Daily automated commit: $(date)"
-
-          # 5. Push the changes back to the repository
           git push
