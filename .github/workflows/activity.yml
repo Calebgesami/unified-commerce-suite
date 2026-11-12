@@ -2,15 +2,8 @@ name: Daily Green
 
 on:
   schedule:
-    - cron: '0 12 * * *'   # Runs daily at 12:00 UTC
-  workflow_dispatch:        # Allows manual trigger from the Actions tab
-
-permissions:
-  contents: write           # Required to push commits back to the repo
-
-concurrency:
-  group: daily-green
-  cancel-in-progress: false  # Serialize runs; don't cancel in-flight
+    - cron: '0 0 * * *' # Runs every day at midnight UTC
+  workflow_dispatch: # Allows you to manually trigger it for testing
 
 jobs:
   daily-commit:
@@ -19,28 +12,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          # Fetch full history so Git can properly commit and push
           fetch-depth: 0
 
       - name: Make a commit
         run: |
-          set -euo pipefail
-
-          # Overwrite the file each run so it stays one line,
-          # but the timestamp still changes -> a real diff -> a real commit
-          echo "Last update: $(date -u +'%Y-%m-%d %H:%M:%S UTC')" > activity.log
-
+          # 1. Configure Git with YOUR details so it counts as your contribution
           git config --local user.email "calebgesami@gmail.com"
           git config --local user.name "Elmencho"
 
-          git add activity.log
+          # 2. Create or update the log file (this ensures there's always a change to commit)
+          echo "Last daily commit run: $(date)" >> activity.log
 
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
-          fi
+          # 3. Force add the file (-f) to bypass the .gitignore restriction
+          git add -f activity.log
 
-          git commit -m "chore: daily activity $(date -u +'%Y-%m-%d')"
+          # 4. Commit the changes
+          git commit -m "Daily automated commit: $(date)"
 
-          # Handle any upstream changes that landed between checkout and push
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          # 5. Push the changes back to the repository
+          git push
