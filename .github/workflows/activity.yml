@@ -2,10 +2,9 @@ name: Daily Green
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '0 0 * * *'      # once a day; each run makes N commits
   workflow_dispatch:
 
-# This is the magic block that fixes the 403 error
 permissions:
   contents: write
 
@@ -18,12 +17,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Make a commit
+      - name: Make multiple empty commits
         run: |
-          git config --local user.email "calebgesami@gmail.com" # Make sure this is YOUR email
-          git config --local user.name "Elmencho"           # Make sure this is YOUR username
-          
-          echo "Last daily commit run: $(date)" >> activity.log
-          git add -f activity.log
-          git commit -m "Daily automated commit: $(date)"
+          git config --local user.email "calebgesami@gmail.com"
+          git config --local user.name "Elmencho"
+
+          # Change this number to control how many commits per run
+          COUNT=9
+
+          for i in $(seq 1 $COUNT); do
+            git commit --allow-empty -m "Automated commit $i/$COUNT: $(date -u)"
+          done
+
           git push
