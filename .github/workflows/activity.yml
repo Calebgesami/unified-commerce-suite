@@ -20,8 +20,8 @@ jobs:
 
       - name: Make a commit
         run: |
-          git config --local user.email "YOUR_GITHUB_EMAIL@example.com" # Make sure this is YOUR email
-          git config --local user.name "YOUR_GITHUB_USERNAME"           # Make sure this is YOUR username
+          git config --local user.email "calebgesami@gmail.com" # Make sure this is YOUR email
+          git config --local user.name "Elmencho"           # Make sure this is YOUR username
           
           echo "Last daily commit run: $(date)" >> activity.log
           git add -f activity.log
