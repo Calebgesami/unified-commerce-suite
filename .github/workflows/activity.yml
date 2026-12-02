@@ -2,7 +2,7 @@ name: Daily Green
 
 on:
   schedule:
-    - cron: '0 0 * * *'      # once a day; each run makes N commits
+    - cron: '0 0 * * *'      # once a day; each run makes 1000 commits
   workflow_dispatch:
 
 permissions:
@@ -11,22 +11,29 @@ permissions:
 jobs:
   daily-commit:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Make multiple empty commits
+      - name: Make 1000 empty commits
         run: |
           git config --local user.email "calebgesami@gmail.com"
           git config --local user.name "Elmencho"
 
-          # Change this number to control how many commits per run
-          COUNT=9
+          COUNT=1000
+          BATCH=100   # push every 100 commits to stay safe
 
           for i in $(seq 1 $COUNT); do
-            git commit --allow-empty -m "Automated commit $i/$COUNT: $(date -u)"
+            git commit --allow-empty -m "Automated commit $i/$COUNT: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+
+            if (( i % BATCH == 0 )); then
+              echo "Pushing batch at commit $i..."
+              git push origin HEAD
+            fi
           done
 
-          git push
+          # Push any remainder
+          git push origin HEAD
