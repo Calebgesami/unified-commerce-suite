@@ -1,8 +1,9 @@
+
 name: El says
 
 on:
   schedule:
-    - cron: '0 0 * * *'      # once a day; each run makes 1000 commits
+    - cron: '0 0 * * *'      # once a day
   workflow_dispatch:
 
 permissions:
@@ -11,29 +12,24 @@ permissions:
 jobs:
   daily-commit:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Make 1000 empty commits
+      - name: Make a random number of empty commits (10-30)
         run: |
           git config --local user.email "calebgesami@gmail.com"
           git config --local user.name "Elmencho"
 
-          COUNT=1000
-          BATCH=100   # push every 100 commits to stay safe
+          # Random integer between 10 and 30 inclusive
+          COUNT=$(shuf -i 10-30 -n 1)
+          echo "Making $COUNT commits today"
 
           for i in $(seq 1 $COUNT); do
             git commit --allow-empty -m "Automated commit $i/$COUNT: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-
-            if (( i % BATCH == 0 )); then
-              echo "Pushing batch at commit $i..."
-              git push origin HEAD
-            fi
           done
 
-          # Push any remainder
           git push origin HEAD
